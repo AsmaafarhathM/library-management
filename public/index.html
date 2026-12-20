@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>Library Management System</h1>
+        <p>Manage your borrowed and returned books</p>
+    </header>
+
+    <main>
+
+        <section class="borrow-form">
+            <h2>Borrow a Book</h2>
+
+            <form id="borrow-form">
+                <input type="text" id="book-title" placeholder="Enter Book Name" required>
+
+                <button type="submit">Borrow Book</button>
+            </form>
+
+            <p id="message"></p>
+        </section>
+
+        <section>
+            <h2>Borrowed Books</h2>
+            <div id="borrowed-books" class="book-container"></div>
+        </section>
+
+        <section>
+            <h2>Returned Books</h2>
+            <div id="returned-books" class="book-container"></div>
+        </section>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="app.js"></script>
+
+</body>
+
+</html>
