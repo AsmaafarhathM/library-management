@@ -93,6 +93,15 @@ function renderBorrowedBooks(books) {
             button.className = 'pay-btn';
             button.addEventListener('click', () => payFine(borrowing.id));
         } else {
+            const estimatedFine = Number(borrowing.estimatedFine || 0);
+
+            if (borrowing.isOverdue && estimatedFine > 0) {
+                const fine = document.createElement('p');
+                fine.className = 'fine-text';
+                fine.textContent = `Overdue Estimated Fine: ₹${estimatedFine.toFixed(2)}`;
+                card.appendChild(fine);
+            }
+
             button.textContent = 'Return Book';
             button.className = 'return-btn';
             button.addEventListener('click', () => returnBook(borrowing.id));

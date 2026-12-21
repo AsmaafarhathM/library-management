@@ -1,6 +1,22 @@
 const { Book, Borrowing } = require('../models');
 const { fn, col, where, Op } = require('sequelize');
 
+const FINE_PER_HOUR = 10;
+const HOUR_IN_MS = 60 * 60 * 1000;
+
+const calculateFine = (dueAt, referenceTime = new Date()) => {
+    const dueDate = new Date(dueAt);
+
+    if (referenceTime <= dueDate) {
+        return 0;
+    }
+
+    const overdueMilliseconds = referenceTime - dueDate;
+    const overdueHours = Math.ceil(overdueMilliseconds / HOUR_IN_MS);
+
+    return overdueHours * FINE_PER_HOUR;
+};
+
 const createBorrowingForBook = async (book, transaction) => {
     if (!book) {
         throw new Error('Book not found');
@@ -13,7 +29,7 @@ const createBorrowingForBook = async (book, transaction) => {
     const borrowedAt = new Date();
 
     const dueAt = new Date(
-        borrowedAt.getTime() + 60 * 60 * 1000
+        borrowedAt.getTime() + HOUR_IN_MS
     );
 
     await book.update({
@@ -89,7 +105,21 @@ const getActiveBorrowings = async () => {
         order: [['borrowedAt', 'DESC']]
     });
 
-    return borrowings;
+    const now = new Date();
+
+    return borrowings.map((borrowing) => {
+        const data = borrowing.toJSON();
+        const estimatedFine =
+            data.status === 'borrowed'
+                ? calculateFine(data.dueAt, now)
+                : Number(data.fineAmount || 0);
+
+        return {
+            ...data,
+            estimatedFine,
+            isOverdue: data.status === 'borrowed' && estimatedFine > 0
+        };
+    });
 };
 
 const returnBook = async (borrowingId) => {
@@ -111,18 +141,7 @@ const returnBook = async (borrowingId) => {
 
         const currentTime = new Date();
 
-        let fineAmount = 0;
-
-        if (currentTime > borrowing.dueAt) {
-            const overdueMilliseconds =
-                currentTime - new Date(borrowing.dueAt);
-
-            const overdueHours = Math.ceil(
-                overdueMilliseconds / (60 * 60 * 1000)
-            );
-
-            fineAmount = overdueHours * 10;
-        }
+        const fineAmount = calculateFine(borrowing.dueAt, currentTime);
 
         // If there is a fine, wait for payment
         if (fineAmount > 0) {
